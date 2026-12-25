@@ -1,0 +1,2 @@
+// The overlay DLL travels inside the program, so users only have one file.
+101 RCDATA "SC2AutoKicker.dll"

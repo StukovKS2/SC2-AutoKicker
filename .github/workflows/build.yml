@@ -1,0 +1,42 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory package | Out-Null
+          Copy-Item build/Release/SC2AutoKicker.exe, LICENSE, THIRD_PARTY_NOTICES.md package
+          Compress-Archive package/* SC2AutoKicker.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SC2AutoKicker
+          path: |
+            SC2AutoKicker.zip
+            build/Release/SC2AutoKicker.exe
+  # Pushing a tag such as v1.0.0 publishes a release with the program.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SC2AutoKicker
+      - run: gh release create "$GITHUB_REF_NAME" SC2AutoKicker.zip build/Release/SC2AutoKicker.exe --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

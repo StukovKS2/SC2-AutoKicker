@@ -1,0 +1,8 @@
+build/
+*.user
+.vs/
+# Personal files the overlay saves; never commit them.
+banlist.txt
+notes.txt
+settings.txt
+*.log
